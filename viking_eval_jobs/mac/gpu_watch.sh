@@ -210,7 +210,8 @@ render() {
       print "<div class=\"clock\"><div class=\"en\">Last sync</div><b>" now "</b><div class=\"en\">Next sync <span id=\"cd\">" interval "</span> sec</div></div></header>"
       print "<div id=\"stale\" class=\"alert red\" hidden><b class=\"blink\">更新停止</b><span>最終更新 " now " から新しいデータが届いていません（配信している Mac が止まっている可能性）</span></div>"
       print "<div class=\"alerts" (rtx_on?"":" one") "\">"
-      if (err!="") print "<div class=\"alert red\"><i class=\"ak\">B300</i><b class=\"blink\">通信途絶</b><span>" e(err) "</span></div>"
+      if (err ~ /[Pp]ermission denied/ && err ~ /slurm/) print "<div class=\"alert red\"><i class=\"ak\">B300</i><b>権限なし</b><span>このアカウントでは Slurm のジョブ一覧を読めません（" e(err) "）。ログインはできています。チームのリーダーに Slurm の設定を確認してもらってください</span></div>"
+      else if (err!="") print "<div class=\"alert red\"><i class=\"ak\">B300</i><b class=\"blink\">通信途絶</b><span>" e(err) "</span></div>"
       else if (free==0) printf "<div class=\"alert red\"><i class=\"ak\">B300</i><b class=\"blink\">空きGPUなし</b><span>%d JOB(S) WAITING · CPU %d CORES FREE</span></div>\n", np, cfree
       else printf "<div class=\"alert ok\"><i class=\"ak\">B300</i><b>空き %d 基 ・ CPU %d コア</b><span>STANDING BY</span></div>\n", free, cfree
       if (rtx_on) {
