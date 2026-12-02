@@ -13,10 +13,20 @@ trap 'rm -f "$ERR"; echo; echo stopped; exit 0' INT TERM
 git -C "$DIR" rev-parse --git-dir >/dev/null 2>&1 || { echo "$DIR が git のクローンではありません（README の手順で clone してください）"; exit 1; }
 
 open_page() {
-  if command -v open >/dev/null 2>&1; then open "$1"
-  elif command -v cygpath >/dev/null 2>&1; then cmd.exe //c start "" "$(cygpath -w "$1")"
-  elif command -v xdg-open >/dev/null 2>&1; then xdg-open "$1" >/dev/null 2>&1
-  else echo "ブラウザで $1 を開いてください"; fi
+  # macOS: open. WSL: the Windows browser via explorer.exe (needs WSL interop); if that is off,
+  # print the path to paste into a Windows browser. Other Linux: xdg-open. (Ubuntu's `open` is not macOS's.)
+  local f="$1" win=""
+  if [ "$(uname)" = Darwin ]; then open "$f" && return
+  elif grep -qi microsoft /proc/version 2>/dev/null; then
+    win=$(wslpath -w "$f" 2>/dev/null)
+    [ -n "$win" ] || win="\\\\wsl.localhost\\${WSL_DISTRO_NAME:-Ubuntu}$(printf '%s' "$f" | tr '/' '\\')"
+    command -v explorer.exe >/dev/null 2>&1 && explorer.exe "$win" >/dev/null 2>&1   # exits 1 even on success
+    echo "ブラウザが開かないときは、Windows の Chrome・Edge のアドレス欄に次を貼ってください（自動で更新されます）:"
+    echo "  $win"
+    return
+  elif command -v xdg-open >/dev/null 2>&1 && xdg-open "$f" >/dev/null 2>&1; then return
+  fi
+  echo "ブラウザで $f を開いてください"
 }
 
 first=1

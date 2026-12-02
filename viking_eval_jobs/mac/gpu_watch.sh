@@ -427,6 +427,23 @@ publish() {
 }
 first_pub=1
 
+open_page() {
+  # macOS: open. WSL: the Windows browser via explorer.exe (needs WSL interop); if that is off,
+  # print the path to paste into a Windows browser. Other Linux: xdg-open. (Ubuntu's `open` is not macOS's.)
+  local f="$1" win=""
+  if [ "$(uname)" = Darwin ]; then open "$f" && return
+  elif grep -qi microsoft /proc/version 2>/dev/null; then
+    win=$(wslpath -w "$f" 2>/dev/null)
+    [ -n "$win" ] || win="\\\\wsl.localhost\\${WSL_DISTRO_NAME:-Ubuntu}$(printf '%s' "$f" | tr '/' '\\')"
+    command -v explorer.exe >/dev/null 2>&1 && explorer.exe "$win" >/dev/null 2>&1   # exits 1 even on success
+    echo "ブラウザが開かないときは、Windows の Chrome・Edge のアドレス欄に次を貼ってください（自動で更新されます）:"
+    echo "  $win"
+    return
+  elif command -v xdg-open >/dev/null 2>&1 && xdg-open "$f" >/dev/null 2>&1; then return
+  fi
+  echo "ブラウザで $f を開いてください"
+}
+
 first=1
 while true; do
   now=$(date "+%H:%M:%S")
@@ -445,7 +462,7 @@ while true; do
   fi
   render "$data" "$now" "$err"
   publish
-  if [ $first = 1 ]; then open "$OUT" 2>/dev/null || echo "open $OUT in your browser"; first=0; fi
+  if [ $first = 1 ]; then open_page "$OUT"; first=0; fi
   echo "$now updated $OUT"
   sleep "$INTERVAL"
 done
