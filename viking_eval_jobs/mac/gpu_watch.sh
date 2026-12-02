@@ -35,6 +35,7 @@ if [ -n "$RTX_HOST" ]; then "${SSHR[@]}" true || echo "ssh $RTX_HOST failed: RTX
 trap '"${SSH[@]}" -O exit >/dev/null 2>&1; [ -n "$RTX_HOST" ] && "${SSHR[@]}" -O exit >/dev/null 2>&1; rm -f "$TASKF" "$RTXF" "$RTXF.err"; echo; echo stopped; exit 0' INT TERM
 touch "$HIST" "$NAMES"
 if [ -n "$PUBLISH_DIR" ]; then
+  case "$PUBLISH_DIR" in "~"|"~/"*) PUBLISH_DIR="$HOME${PUBLISH_DIR#\~}";; esac   # zsh leaves ~ as-is in `env VAR=~/x`
   PUBLISH_DIR=$(cd "$PUBLISH_DIR" 2>/dev/null && pwd) && git -C "$PUBLISH_DIR" rev-parse --git-dir >/dev/null 2>&1 \
     || { echo "PUBLISH_DIR が git のクローンではありません。先に共有用リポジトリを git clone してください"; exit 1; }
 fi
